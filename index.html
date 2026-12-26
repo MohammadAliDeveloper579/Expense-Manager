@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Expense Khata</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f766e">
+<meta name="claude:search" content="A monthly expense tracker. Enter income and fixed expenses, add daily spending, and see the balance, category totals and a month-by-month history. Styled like a shop ledger.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#edf2ef;--card:#fff;--ink:#14263a;--mute:#5a6b78;--line:#c5d5d0;--red:#a3232f;--good:#176b4d;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a22;--card:#172530;--ink:#e8f0ee;--mute:#9db0b8;--line:#2e4450;--red:#f0757d;--good:#62cf9f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a22;--card:#172530;--ink:#e8f0ee;--mute:#9db0b8;--line:#2e4450;--red:#f0757d;--good:#62cf9f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-bottom:4px double var(--red);padding-bottom:10px}
+h1{margin:0;color:var(--red)}h2{font-size:1.15rem;margin:0 0 10px}
+.balance{margin:18px 0}.balance b{display:block;font-size:clamp(2.2rem,9vw,3.6rem);line-height:1.1}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:9px;width:100%;margin-bottom:8px}
+button{background:var(--ink);color:var(--card);cursor:pointer;font-weight:700}
+button.x{width:auto;margin:0;padding:0 8px;background:none;color:var(--red)}
+input[type=month]{width:auto;margin:0}
+.row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
+progress{width:100%;accent-color:var(--red)}
+small{color:var(--mute)}.neg{color:var(--red)}.pos{color:var(--good)}
+main{max-width:980px}
+header{border:0;background:linear-gradient(135deg,#8f1d2c,#14263a);color:#fff;padding:18px;border-radius:16px}h1{color:#fff}
+.balance{background:var(--card);border-radius:16px;padding:18px;border-left:8px solid var(--red)}
+section{border-radius:14px;box-shadow:0 4px 16px #0001}
+input,select,button,textarea{border-radius:10px}button:hover{filter:brightness(1.2)}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.tiles div{background:var(--card);border-radius:14px;padding:12px;border-top:4px solid var(--c)}.tiles b{display:block;font-size:1.3rem}
+#donut{width:170px;height:170px;border-radius:50%;margin:0 auto 12px;-webkit-mask:radial-gradient(transparent 52px,#000 53px);mask:radial-gradient(transparent 52px,#000 53px)}
+#tips li{margin-bottom:6px}
+:root:root:root{color-scheme:dark;--bg:#03070d;--card:#0b1a2e;--ink:#e6f6f7;--mute:#8fb0bd;--line:#1c3a52;--red:#ff7b86;--good:#2dd4bf}
+body{background:radial-gradient(circle at 15% 0,#0d3b4a,transparent 45%),radial-gradient(circle at 100% 30%,#102a56,transparent 45%),#03070d;min-height:100vh}
+header{background:linear-gradient(120deg,#0f766e,#12306b 60%,#000);border:1px solid #2dd4bf55}
+section,.tiles div,.balance{background:linear-gradient(160deg,#0e2238,#07101d);border:1px solid var(--line);box-shadow:0 8px 24px #0008}
+.balance{border-left:8px solid var(--good)}.tiles div{border-top:4px solid var(--c)}h2{color:var(--good)}
+input,select,textarea{background:#050d18}
+button{background:linear-gradient(90deg,#2dd4bf,#38bdf8);color:#021016;border:0}
+button.x{background:none;color:var(--red)}progress{accent-color:var(--good)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Expense Khata</h1><input type="month" id="month" aria-label="Month"></header>
+<div class="balance">Money left this month<b id="left"></b><small id="daily"></small></div>
+<div class="tiles">
+<div style="--c:#2f7ed8">Income<b id="tIn"></b></div><div style="--c:#e0952b">Fixed<b id="tFix"></b></div>
+<div style="--c:#c73a4a">Daily spending<b id="tDay"></b></div><div style="--c:#2a9d6f">Saved so far<b id="tSave"></b></div></div>
+<section><h2>Your monthly report</h2><ul id="tips"></ul><button id="pdf">Download PDF report</button><small id="pmsg" role="status"></small></section>
+<div class="grid">
+<div>
+<section><h2>Add daily expense</h2>
+<form id="expForm">
+<input type="date" id="date" required aria-label="Date">
+<input type="number" id="amt" min="1" step="any" placeholder="Amount (Rs)" required>
+<select id="cat" aria-label="Category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Education</option><option>Other</option></select>
+<input id="note" placeholder="Details (e.g. lunch)">
+<button>Add expense</button>
+</form></section>
+<section><h2>Add extra income</h2><form id="extraForm"><input type="date" id="xdate" required aria-label="Date"><input type="number" id="xamt" min="1" step="any" placeholder="Amount earned (Rs)" required><input id="xnote" placeholder="Source (e.g. overtime, freelance)" required><button>Add extra income</button></form><div id="extraList"></div></section>
+<section><h2>Income and fixed expenses</h2>
+<form id="incForm"><input type="number" id="income" min="0" step="any" placeholder="Monthly income (Rs)" required><button>Save income</button></form>
+<form id="fixForm"><input id="fname" placeholder="Fixed expense (e.g. rent)" required><input type="number" id="famt" min="1" step="any" placeholder="Amount (Rs)" required><button>Add fixed expense</button></form>
+<div id="fixed"></div></section>
+<section><h2>Savings goal</h2><form id="goalForm"><input type="number" id="goal" min="0" step="any" placeholder="Save this much per month (Rs)" required><button>Save goal</button></form><progress id="gbar" max="1" value="0"></progress><small id="gtext"></small></section>
+</div>
+<div>
+<section><h2>Summary</h2><div id="summary"></div></section>
+<section><h2>Spending by category</h2><div id="donut" role="img" aria-label="Category chart"></div><div id="cats"></div></section>
+<section><h2>Daily expenses</h2><div id="list"></div></section>
+<section><h2>All months</h2><div id="history"></div></section>
+<section><h2>Backup</h2><small>Copy the backup text and keep it safe. Paste it here to restore.</small>
+<textarea id="bk" rows="3" aria-label="Backup text"></textarea>
+<button id="make">Show backup text</button><button id="restore">Restore from text</button><small id="msg" role="status"></small></section>
+</div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), KEY='expenseKhata';
+let data={};
+try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const now=new Date(), today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$('month').value=today.slice(0,7); $('date').value=today;
+const rs=n=>'Rs '+Math.round(n).toLocaleString('en-PK');
+const sum=a=>a.reduce((t,x)=>t+x.amt,0);
+// A new month starts with the previous month's income and fixed expenses
+function get(m){
+  if(data[m])return data[m];
+  const p=Object.keys(data).filter(k=>k<m).sort().pop();
+  return {income:p?data[p].income:0,goal:p?data[p].goal||0:0,fixed:p?data[p].fixed.map(x=>({...x})):[],items:[]};
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(data))}
+  catch(e){$('msg').textContent='Could not save on this device. Copy a backup.'}
+}
+function change(m,fn){const d=get(m);fn(d);data[m]=d;save();draw()}
+function row(box,text,value,onDelete){
+  const r=document.createElement('div');r.className='row';
+  const a=document.createElement('span'),b=document.createElement('span');
+  a.textContent=text;b.textContent=value;
+  if(onDelete){const x=document.createElement('button');x.className='x';x.textContent='✕';x.setAttribute('aria-label','Delete '+text);x.onclick=onDelete;b.append(x)}
+  r.append(a,b);$(box).append(r);
+}
+let report={};
+const COL=['#c73a4a','#2f7ed8','#e0952b','#2a9d6f','#8b5cc7','#d9609a','#6b7c89'];
+function extras(m,d,f,s,left,c,days,cur){
+  $('tIn').textContent=rs(d.income);$('tFix').textContent=rs(f);$('tDay').textContent=rs(s);$('tSave').textContent=rs(left);
+  const g=d.goal||0;$('goal').value=g||'';$('gbar').value=g?Math.max(0,Math.min(1,left/g)):0;
+  $('gtext').textContent=!g?'Set a goal to track your savings.':left>=g?'You are on track for your goal.':'You are '+rs(g-left)+' short of your goal.';
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+  let at=0;const parts=top.map(([k,v],i)=>{const a=at;at+=v/s*100;return COL[i%7]+' '+a+'% '+at+'%'});
+  $('donut').style.background=s?'conic-gradient('+parts+')':'var(--line)';
+  [...$('cats').querySelectorAll('.row')].forEach((el,i)=>{if(s)el.style.borderLeft='6px solid '+COL[i%7],el.style.paddingLeft='8px'});
+  const t=[],passed=cur?Number(today.slice(8)):days;
+  if(!d.income)t.push('Add your monthly income to get a full report.');
+  else{
+    t.push('You have used '+Math.round((f+s)/d.income*100)+'% of your income.');
+    if(f>d.income*.5)t.push('Fixed expenses take more than half of your income.');
+  }
+  if(s){t.push('Highest daily spending: '+top[0][0]+' ('+rs(top[0][1])+').');
+    t.push('Average daily spending: '+rs(s/passed)+'.');
+    if(cur)t.push('At this pace, month-end balance will be about '+rs(d.income-f-s/passed*days)+'.')}
+  if(g)t.push($('gtext').textContent);
+  $('tips').textContent='';t.forEach(x=>{const li=document.createElement('li');li.textContent=x;$('tips').append(li)});
+  report={m,d,f,s,left,top,t};
+}
+async function makePdf(){
+  if(!window.jspdf){$('pmsg').textContent='PDF tool did not load. Check your internet and reload.';return}
+  const {m,d,f,s,left,top,t}=report,doc=new jspdf.jsPDF();let y=20;
+  const line=(a,b='',bold=false)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(bold?14:11);
+    const w=doc.splitTextToSize(String(a),b?130:180);if(y+w.length*6>285){doc.addPage();y=20}
+    doc.text(w,14,y);if(b)doc.text(b,196,y,{align:'right'});y+=w.length*6+(bold?3:1)};
+  line('Expense Khata report: '+m,'',true);
+  line('Total income',rs(d.income));if(d.extra&&d.extra.length){line('Extra income (included in total)','',true);d.extra.forEach(x=>line(x.date+'  '+x.note,rs(x.amt)))}line('Fixed expenses',rs(f));line('Daily expenses',rs(s));line('Money left',rs(left));y+=4;
+  line('Summary','',true);t.forEach(x=>line(x));y+=4;
+  if(d.fixed.length){line('Fixed expenses','',true);d.fixed.forEach(x=>line(x.name,rs(x.amt)));y+=4}
+  if(top.length){line('By category','',true);top.forEach(([k,v])=>line(k,rs(v)));y+=4;
+    line('Daily expenses','',true);[...d.items].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>line(x.date+'  '+x.cat+'  '+x.note,rs(x.amt)))}
+  const name='expense-report-'+m+'.pdf';
+  try{
+    const dl=window.claude&&claude.use?await claude.use('downloads'):null;
+    if(dl)await dl.save({filename:name,data:doc.output('blob')});else doc.save(name);
+    $('pmsg').textContent='PDF report created.';
+  }catch(e){$('pmsg').textContent='PDF was not saved. Press the button to try again.'}
+}
+$('pdf').onclick=makePdf;
+$('goalForm').onsubmit=e=>{e.preventDefault();change($('month').value,d=>d.goal=+$('goal').value)};
+function draw(){
+  const m=$('month').value,d=get(m),f=sum(d.fixed),s=sum(d.items),ex=sum(d.extra||[]),inc=d.income+ex,left=inc-f-s;
+  ['fixed','summary','cats','list','history','extraList'].forEach(i=>$(i).textContent='');
+  $('income').value=d.income||'';
+  $('left').textContent=rs(left);$('left').className=left<0?'neg':'pos';
+  const [y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate();
+  const cur=m===today.slice(0,7),rem=days-Number(today.slice(8))+1;
+  $('daily').textContent=!inc?'Start by saving your monthly income.':left<0?'You have spent more than your income.':cur?'You can spend about '+rs(left/rem)+' per day for '+rem+' more day(s).':'';
+  d.fixed.forEach((x,i)=>row('fixed',x.name,rs(x.amt),()=>change(m,d=>d.fixed.splice(i,1))));
+  row('summary','Monthly income',rs(d.income));row('summary','Extra income',rs(ex));row('summary','Total income',rs(inc));
+  (d.extra||[]).forEach((x,i)=>row('extraList',x.date.slice(8)+' · '+x.note,rs(x.amt),()=>change(m,d=>d.extra.splice(i,1))));row('summary','Fixed expenses',rs(f));row('summary','Daily expenses',rs(s));
+  row('summary','Total spent',rs(f+s));row('summary','Spent today',rs(sum(d.items.filter(x=>x.date===today))));
+  const c={};d.items.forEach(x=>c[x.cat]=(c[x.cat]||0)+x.amt);
+  Object.entries(c).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{
+    row('cats',k,rs(v)+' ('+Math.round(v/s*100)+'%)');
+    const p=document.createElement('progress');p.max=s;p.value=v;$('cats').append(p);
+  });
+  d.items.map((x,i)=>[x,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)).forEach(([x,i])=>
+    row('list',x.date.slice(8)+' · '+x.cat+(x.note?' · '+x.note:''),rs(x.amt),()=>change(m,d=>d.items.splice(i,1))));
+  if(!s){row('cats','No spending yet','');row('list','Add your first expense','')}
+  extras(m,{...d,income:inc},f,s,left,c,days,cur);
+  Object.keys(data).sort().reverse().forEach(k=>{const h=data[k];row('history',k,'Spent '+rs(sum(h.fixed)+sum(h.items))+', left '+rs(h.income+sum(h.extra||[])-sum(h.fixed)-sum(h.items)))});
+}
+$('month').onchange=()=>{if(!$('month').value)$('month').value=today.slice(0,7);draw()};
+$('incForm').onsubmit=e=>{e.preventDefault();change($('month').value,d=>d.income=+$('income').value)};
+$('fixForm').onsubmit=e=>{e.preventDefault();const x={name:$('fname').value,amt:+$('famt').value};change($('month').value,d=>d.fixed.push(x));e.target.reset()};
+$('expForm').onsubmit=e=>{e.preventDefault();const x={date:$('date').value,amt:+$('amt').value,cat:$('cat').value,note:$('note').value};
+  $('month').value=x.date.slice(0,7);change(x.date.slice(0,7),d=>d.items.push(x));$('amt').value=$('note').value=''};
+$('xdate').value=today;
+$('extraForm').onsubmit=e=>{e.preventDefault();const x={date:$('xdate').value,amt:+$('xamt').value,note:$('xnote').value},k=x.date.slice(0,7);
+  $('month').value=k;change(k,d=>(d.extra||(d.extra=[])).push(x));$('xamt').value=$('xnote').value=''};
+$('make').onclick=()=>{$('bk').value=JSON.stringify(data);$('bk').select();$('msg').textContent='Copy the selected text.'};
+$('restore').onclick=()=>{
+  try{
+    const n=JSON.parse($('bk').value);
+    if(!Object.values(n).every(v=>Array.isArray(v.items)&&Array.isArray(v.fixed)))throw 0;
+    data={...data,...n};save();draw();$('msg').textContent='Backup restored.';
+  }catch(e){$('msg').textContent='This is not valid backup text. Paste the full backup.'}
+};
+draw();
+</script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script>
+</body>
+</html>
